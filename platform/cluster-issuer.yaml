@@ -1,0 +1,8 @@
+# Видавець сертифікатів cert-manager для dev: самопідписаний сертифікат для TLS на Ingress.
+# У production тут буде ClusterIssuer Let's Encrypt (ACME).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: taxilive-selfsigned
+spec:
+  selfSigned: {}

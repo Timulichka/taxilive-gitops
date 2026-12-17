@@ -1,0 +1,12 @@
+# Лише для локального dev-кластера: вебінтерфейс Argo CD доступний без входу в режимі читання
+# (через kubectl port-forward). У спільних середовищах анонімний доступ вимкнено.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  users.anonymous.enabled: "true"
