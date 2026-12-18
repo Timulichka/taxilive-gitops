@@ -1,5 +1,6 @@
 # Застосунок Argo CD для dev-середовища TaxiLive.
-# Два джерела: Helm-чарт з репозиторію коду і файл значень середовища з цього репозиторію.
+# Три джерела: Helm-чарт з репозиторію коду, файл значень середовища і маніфести
+# External Secrets Operator (секрети з Vault) з цього репозиторію.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -18,6 +19,9 @@ spec:
     - repoURL: https://github.com/Timulichka/taxilive-gitops.git
       targetRevision: main
       ref: values
+    - repoURL: https://github.com/Timulichka/taxilive-gitops.git
+      targetRevision: main
+      path: envs/dev/external-secrets
   destination:
     server: https://kubernetes.default.svc
     namespace: taxilive-dev
