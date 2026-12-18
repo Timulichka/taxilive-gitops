@@ -1,0 +1,54 @@
+﻿# Значення Helm-чарту taxilive для production (етап 5).
+# Поле image.tag змінює лише workflow Release після ручного затвердження (GitHub Environment production).
+image:
+  tag: 5909c66c28c69f95017efed125d698009bb99e65
+
+# Керовані сервіси даних (RDS, ElastiCache, MSK) у хмарі; у локальному кластері prod
+# використовує інфраструктуру даних простору taxilive-dev (окрема база Redis: /1).
+infra:
+  enabled: false
+
+services:
+  user-service:
+    replicas: 1
+    env:
+      DEPENDENCIES: postgres=postgres.taxilive-dev.svc.cluster.local:5432
+  ride-service:
+    replicas: 1
+    env:
+      DEPENDENCIES: postgres=postgres.taxilive-dev.svc.cluster.local:5432,kafka=kafka.taxilive-dev.svc.cluster.local:9092
+  dispatch-service:
+    replicas: 1
+    env:
+      DEPENDENCIES: redis=redis.taxilive-dev.svc.cluster.local:6379,kafka=kafka.taxilive-dev.svc.cluster.local:9092
+  location-service:
+    replicas: 1
+    env:
+      DEPENDENCIES: redis=redis.taxilive-dev.svc.cluster.local:6379,kafka=kafka.taxilive-dev.svc.cluster.local:9092
+      REDIS_URL: redis://redis.taxilive-dev.svc.cluster.local:6379/1
+    autoscaling:
+      enabled: false
+    pdb: null
+
+frontend:
+  replicas: 1
+  autoscaling:
+    enabled: false
+  pdb: null
+
+ingress:
+  host: prod.taxilive.localhost
+  sslRedirect: false
+
+observability:
+  serviceMonitor:
+    enabled: true
+  otlpEndpoint: http://jaeger.monitoring.svc:4318
+
+# Canary через Argo Rollouts з аналізом метрик Prometheus
+rollout:
+  enabled: true
+
+# Постійний синтетичний трафік: дані для SLO і аналізу canary
+synthetic:
+  enabled: true

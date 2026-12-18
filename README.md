@@ -1,7 +1,7 @@
 # taxilive-gitops
 
 Бажаний стан середовищ застосунку [TaxiLive](https://github.com/Timulichka/taxilive) для Argo CD
-(підхід GitOps, етап 3 плану з ЛР1 курсу «Основи DevOps»).
+(підхід GitOps, етапи 3-5 плану з ЛР1 курсу «Основи DevOps»).
 
 Код сервісів і Helm-чарт лежать у репозиторії `taxilive`, а тут лише те, що відрізняє середовища:
 значення чарту, опис застосунків Argo CD і посилання на секрети. Кластер сам забирає зміни з Git
@@ -9,10 +9,13 @@
 
 ```
 apps/taxilive-dev.yaml          Application Argo CD: чарт із taxilive + значення і секрети з envs/dev
-envs/dev/values.yaml            значення для dev (тег образів, хост Ingress)
+apps/taxilive-prod.yaml         Application Argo CD для production (простір taxilive-prod)
+envs/dev/values.yaml            значення для dev (тег образів, хост Ingress, метрики і трейси)
 envs/dev/external-secrets/      ServiceAccount, SecretStore (Vault) і ExternalSecret taxilive-secrets
+envs/prod/values.yaml           значення для prod: версія релізу, Argo Rollouts (canary), синтетичне навантаження
+envs/prod/external-secrets/     ті самі об'єкти ESO для prod (окремий запис і роль Vault)
 platform/                       базові об'єкти кластера: ClusterIssuer cert-manager, налаштування Argo CD
-platform/vault/                 політика Vault для ролі taxilive-eso
+platform/vault/                 політики Vault для ролей taxilive-eso (dev) і taxilive-eso-prod
 ```
 
 ## Як оновлюється dev
@@ -25,6 +28,17 @@ platform/vault/                 політика Vault для ролі taxilive-
 4. Argo CD помічає новий коміт, рендерить чарт і виконує поетапне оновлення (rolling update).
 
 Відкат: `git revert` коміту з тегом у цьому репозиторії, Argo CD поверне попередню версію.
+
+## Як оновлюється production (етап 5, ADR-0009)
+
+1. У `taxilive` створюється тег `vX.Y.Z` на коміті з `main`; workflow Release присвоює тег версії
+   тим самим образам, що пройшли CI.
+2. Завдання `deploy-production` чекає ручного затвердження в GitHub Environment `production`, після
+   чого записує версію в `envs/prod/values.yaml` і робить коміт сюди.
+3. Argo CD синхронізує `taxilive-prod`; Python-сервіси там - `Rollout` Argo Rollouts: 50% Pod нової
+   версії, аналіз метрик Prometheus (частка 5xx і p95 нових Pod), далі 100% або автоматичний відкат.
+
+Відкат завершеного релізу: `git revert` коміту `prod: taxilive vX.Y.Z`.
 
 ## Секрети (етап 4, ADR-0006 у репозиторії taxilive)
 
@@ -57,4 +71,12 @@ kubectl exec vault-0 -- vault write auth/kubernetes/role/taxilive-eso \
 kubectl exec -i vault-0 -- vault kv put secret/taxilive/dev - < secrets.json   # файл не в Git
 
 kubectl apply -f apps/taxilive-dev.yaml
+
+# production (етап 5): окремий запис, політика і роль Vault, застосунок Argo CD
+kubectl exec -i vault-0 -- vault policy write taxilive-prod-read - < platform/vault/taxilive-prod-read.hcl
+kubectl exec vault-0 -- vault write auth/kubernetes/role/taxilive-eso-prod \
+  bound_service_account_names=taxilive-eso bound_service_account_namespaces=taxilive-prod \
+  policies=taxilive-prod-read ttl=1h
+kubectl exec -i vault-0 -- vault kv put secret/taxilive/prod - < secrets-prod.json   # файл не в Git
+kubectl apply -f apps/taxilive-prod.yaml
 ```

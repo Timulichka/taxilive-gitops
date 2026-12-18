@@ -6,3 +6,8 @@ ingress:
   host: taxilive.localhost
   # dev: застосунок доступний і за HTTP (перевірка в браузері без самопідписаного сертифіката)
   sslRedirect: false
+# Етап 5: метрики для Prometheus (ServiceMonitor) і трейси в Jaeger
+observability:
+  serviceMonitor:
+    enabled: true
+  otlpEndpoint: http://jaeger.monitoring.svc:4318

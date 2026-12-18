@@ -1,0 +1,34 @@
+# Застосунок Argo CD для production-середовища TaxiLive (етап 5).
+# У локальному кластері prod - окремий простір імен taxilive-prod; у хмарі - окремий кластер EKS
+# (infra/terraform, робочий простір prod). Тег образів у envs/prod/values.yaml змінює лише
+# workflow Release після ручного затвердження в GitHub Environment production.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taxilive-prod
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Timulichka/taxilive.git
+      targetRevision: main
+      path: deploy/helm/taxilive
+      helm:
+        releaseName: taxilive
+        valueFiles:
+          - $values/envs/prod/values.yaml
+    - repoURL: https://github.com/Timulichka/taxilive-gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/Timulichka/taxilive-gitops.git
+      targetRevision: main
+      path: envs/prod/external-secrets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taxilive-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
