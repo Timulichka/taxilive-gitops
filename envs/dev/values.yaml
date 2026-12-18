@@ -1,7 +1,7 @@
 # Значення Helm-чарту taxilive для dev-середовища (локальний кластер minikube).
 # Поле image.tag оновлює CI репозиторію taxilive після кожного злиття в main.
 image:
-  tag: b37e8c194a47da7a24c99f5794bf6b1c8721b707
+  tag: aa264526af2684f717a603262b611d71452df8fc
 ingress:
   host: taxilive.localhost
   # dev: застосунок доступний і за HTTP (перевірка в браузері без самопідписаного сертифіката)
